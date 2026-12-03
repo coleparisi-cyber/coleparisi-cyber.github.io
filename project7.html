@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study habits and exam scores | Cole Parisi</title><link rel="stylesheet" href="styles.css"></head><body><nav><a href="index.html#projects">← Featured projects</a></nav><header><p>CS 110 · Project 7</p><h1>Study habits and exam scores</h1></header><main><section><p>I used pandas to compare exam scores across study groups and calculate how many students studied more than six hours a day.</p><h2>Overview</h2>
+<p>This project analyzes the relationship between student lifestyle habits and academic performance using a comprehensive dataset from Kaggle. The dataset contains information about 1,000 students and includes 16 variables covering various aspects of student life, including study habits, social media usage, sleep patterns, diet quality, exercise frequency, and academic outcomes.</p>
+<p>The analysis focuses on understanding how different study patterns correlate with exam performance.The project demonstrates fundamental data analysis skills including data cleaning, statistical calculations, and comparative analysis using Python and pandas.</p>
+<pre><code># Install the package so the notebook works in Google Colab.
+%pip -q install kagglehub
+
+import pandas as pd
+import kagglehub
+
+# Download the student data and open it as a table.
+data_file = kagglehub.dataset_download(
+    &quot;jayaantanaath/student-habits-vs-academic-performance&quot;,
+    path=&quot;student_habits_performance.csv&quot;
+)
+df = pd.read_csv(data_file)
+
+# Look at the first five students.
+print(&quot;First 5 students:&quot;)
+display(df.head())</code></pre>
+<pre><code>one_col = df[&#x27;age&#x27;]</code></pre>
+<pre><code>type(one_col)</code></pre>
+<pre><code>df.info()</code></pre>
+<pre><code>df.shape</code></pre>
+<pre><code>df.columns</code></pre>
+<h2>clean the data</h2>
+<pre><code>df.isnull().sum()</code></pre>
+<p>This checks how many missing (NaN) values are in each column of the DataFrame. Based on the output:</p>
+<p>All columns have 0 missing values except for parental_education_level, which has 91 missing values.</p>
+<p>The dataset is mostly clean, but you do need to clean or handle the missing data in the parental_education_level column.</p>
+<h2>Fill with a default or common value</h2>
+<h2>drop rows with missing values</h2>
+<pre><code># Remove students who are missing the parental education answer.
+df.dropna(subset=[&#x27;parental_education_level&#x27;], inplace=True)
+print(f&quot;There are {len(df)} students left after cleaning the data.&quot;)</code></pre>
+<pre><code># checking the data again
+df.isnull().sum()</code></pre>
+<h2>Questions to Answer</h2>
+<p>Please find the answer for the following questoins.</p>
+<p>1. Find the average study hours per day for all students. Please create a code cell below this to answer the question.(0.5 point)</p>
+<pre><code># Question 1: Find the average of the whole study hours column.
+average_hours = df[&#x27;study_hours_per_day&#x27;].mean()
+print(f&quot;Students study about {average_hours:.2f} hours per day on average.&quot;)</code></pre>
+<p>2. Identify the student who studies MOST hours per day. Please create a code cell below to answer the question.(0.5 point)</p>
+<pre><code># Question 2: Find the row with the most study hours.
+most_hours_row = df[&#x27;study_hours_per_day&#x27;].idxmax()
+student_id = df.loc[most_hours_row, &#x27;student_id&#x27;]
+most_hours = df.loc[most_hours_row, &#x27;study_hours_per_day&#x27;]
+print(f&quot;Student {student_id} studies the most: {most_hours:.1f} hours per day.&quot;)</code></pre>
+<p>3. Count how many students study more than 6 hours per day. Please create a code cell below this to answer the question.(0.5 point)</p>
+<pre><code># Question 3: Check the whole column, then count the True values.
+more_than_six = (df[&#x27;study_hours_per_day&#x27;] &gt; 6).sum()
+print(f&quot;{more_than_six} students study more than 6 hours per day.&quot;)</code></pre>
+<p>4. What is the percentage of students who study more than 6 hours per day. Please create a code cell below this to answer the question.(0.5 point)</p>
+<pre><code># Question 4: Find the percent studying more than 6 hours.
+percent_over_six = (df[&#x27;study_hours_per_day&#x27;] &gt; 6).mean() * 100
+print(f&quot;{percent_over_six:.2f}% of students study more than 6 hours per day.&quot;)</code></pre>
+<p>5. Calculate what percentage of students study less than 2 hours per day. Please create a code cell below this to answer the question.(0.5 point)</p>
+<pre><code># Question 5: Find the percent studying less than 2 hours.
+percent_under_two = (df[&#x27;study_hours_per_day&#x27;] &lt; 2).mean() * 100
+print(f&quot;{percent_under_two:.2f}% of students study less than 2 hours per day.&quot;)</code></pre>
+<p>6. Do students who study more than 5 hours per day have higher exam scores on average? Please create a code cell below to answer this question. (0.5 point)</p>
+<pre><code># Question 6: Compare the average exam scores for two groups.
+# Group 1 studies more than 5 hours. Group 2 studies 5 hours or less.
+score_over_five = df.loc[df[&#x27;study_hours_per_day&#x27;] &gt; 5, &#x27;exam_score&#x27;].mean()
+score_five_or_less = df.loc[df[&#x27;study_hours_per_day&#x27;] &lt;= 5, &#x27;exam_score&#x27;].mean()
+
+print(f&quot;Average exam score (more than 5 hours): {score_over_five:.2f}&quot;)
+print(f&quot;Average exam score (5 hours or less): {score_five_or_less:.2f}&quot;)
+
+if score_over_five &gt; score_five_or_less:
+    print(&quot;Yes, students who study more than 5 hours have higher exam scores on average.&quot;)
+elif score_over_five &lt; score_five_or_less:
+    print(&quot;No, students who study more than 5 hours do not have higher exam scores on average.&quot;)
+else:
+    print(&quot;Both groups have the same average exam score.&quot;)</code></pre>
+<p>7. Use &quot;Explain code&quot; for the code you produced for Question 6 and summarize in your own words to show that you understood the code Gemini produced. Please create a text cell below to answer this question. (0.5 point)</p>
+<p><strong>Answer 7:</strong> First, my code splits students into two groups. One group studies more than 5 hours a day, and the other studies 5 hours or less. Then it finds the average exam score for each group. Last, it compares the two averages to see which group did better.</p>
+<p>8. The codes produced to answer the questions use &quot;vectorization&quot;? Please justify your answer with an example. Please create a text cell below to answer this question. (0.5 point)</p>
+<p><strong>Answer 8:</strong> Yes, the code uses vectorization. This means it checks a whole column at once instead of going through students one at a time. For example, `df[&#x27;study_hours_per_day&#x27;] &gt; 6` checks everyone&#x27;s study hours at the same time. Then `.sum()` counts how many students study more than 6 hours. We don&#x27;t need a `for` loop.</p></section></main></body></html>

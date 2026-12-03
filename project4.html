@@ -1,0 +1,245 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Word frequency in Pride and Prejudice | Cole Parisi</title><link rel="stylesheet" href="styles.css"></head><body><nav><a href="index.html#projects">← Featured projects</a></nav><header><p>CS 110 · Project 4</p><h1>Word frequency in Pride and Prejudice</h1></header><main><section><p>I compared the most frequent words in Jane Austen’s opening chapters before and after cleaning the text with spaCy.</p><h2>Overview</h2>
+<p>In this project, we will enhance our text analysis techniques by applying proper data pre-processing to extract more meaningful information from literary texts. We&#x27;ll continue working with the first two chapters of &quot;Pride and Prejudice&quot; but will implement advanced text cleaning methods using the SpaCy library to obtain more insightful word frequency results.</p>
+<h2>Project Objectives</h2>
+<p>*   Apply proper text pre-processing techniques to extract</p>
+<p>meaningful words</p>
+<p>*   Use SpaCy to clean and normalize text data</p>
+<p>*   Identify the 15 most frequently used meaningful words in a text</p>
+<p>*   Analyze how pre-processing affects text analysis results</p>
+<p>*   Apply the same techniques to a text of your choice</p>
+<h2>Part 0: Text analysis without text cleaning (Lab4)</h2>
+<h2>Loading Data</h2>
+<p>We will fetch the first two chapters of Jane Austen&#x27;s Pride and Prejudice from [Project Gutenberg](https://www.gutenberg.org/ebooks/1342)</p>
+<h2>Function to fetch data</h2>
+<pre><code>def fetch_text(raw_url):
+    &quot;&quot;&quot;Download text from a URL and save a local cached copy.
+
+    Parameters:
+        raw_url (str): Direct URL of the plain-text document to download.
+
+    Returns:
+        str: The downloaded or cached document, or an empty string if an error occurs.
+
+    Notes:
+        Uses a SHA-1-based filename in cs_110_content/text_cache. The function
+        prints a success or failure message and does not re-fetch cached text.
+    &quot;&quot;&quot;
+    import requests
+    from pathlib import Path
+    import hashlib
+
+    CACHE_DIR = Path(&quot;cs_110_content/text_cache&quot;)
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+    def _url_to_filename(url):
+        &quot;&quot;&quot;Return a stable cache path for a URL.
+
+        Parameters:
+            url (str): The source URL to hash.
+
+        Returns:
+            pathlib.Path: Cache filename based on the URL&#x27;s SHA-1 hash.
+        &quot;&quot;&quot;
+        url_hash = hashlib.sha1(url.encode(&quot;utf-8&quot;)).hexdigest()[:12]
+        return CACHE_DIR / f&quot;{url_hash}.txt&quot;
+
+    cache_path = _url_to_filename(raw_url)
+    SUCCESS_MSG = &quot;✅ Text fetched.&quot;
+    FAILURE_MSG = &quot;❌ Failed to fetch text.&quot;
+    try:
+        if not cache_path.exists():
+            response = requests.get(raw_url, timeout=10)
+            response.raise_for_status()
+            cache_path.write_text(response.text, encoding=&quot;utf-8&quot;)
+        print(SUCCESS_MSG)
+        return cache_path.read_text(encoding=&quot;utf-8&quot;)
+    except Exception as e:
+        print(FAILURE_MSG)
+        print(f&quot;Error: {e}&quot;)
+        return &quot;&quot;</code></pre>
+<h2>Save the text in a variable</h2>
+<pre><code>PRIDE_PREJUDICE_URL = &quot;https://gist.githubusercontent.com/goodbadwolf/8514e63776c1e9717d844ea4ee407739/raw/fdc87a64fd18e6ddb01ce8d758f8f2de8d03e163/pride_prejudice_excerpt.txt&quot;
+
+pride_prejudice_text = fetch_text(PRIDE_PREJUDICE_URL)</code></pre>
+<pre>✅ Text fetched.
+</pre>
+<h2>Statistics about the data</h2>
+<pre><code>def print_text_stats(text):
+    &quot;&quot;&quot;Print character, line, and whitespace-separated word counts.
+
+    Parameters:
+        text (str): The source document to examine.
+
+    Returns:
+        None: Prints three statistics rather than returning a value.
+
+    Notes:
+        Word counting uses str.split(), so punctuation attached to words does
+        not change the count and an empty text produces zeros.
+    &quot;&quot;&quot;
+    num_chars = len(text)
+    lines = text.splitlines()
+    num_lines = len(lines)
+    num_words = 0
+    for line in lines:
+        num_words += len(line.split())
+    print(f&quot;Number of characters: {num_chars}&quot;)
+    print(f&quot;Number of lines: {num_lines}&quot;)
+    print(f&quot;Number of words: {num_words}&quot;)
+
+print_text_stats(pride_prejudice_text)</code></pre>
+<pre><code>def get_word_counts(text):
+    &quot;&quot;&quot;Count lowercase whitespace-separated words without advanced cleaning.
+
+    Parameters:
+        text (str): Text whose words will be counted.
+
+    Returns:
+        dict[str, int]: Each lowercased token and its occurrence count.
+
+    Notes:
+        Punctuation is not stripped, so &#x27;word&#x27; and &#x27;word,&#x27; remain distinct.
+        An empty input gives an empty dictionary.
+    &quot;&quot;&quot;
+    word_counts = {}
+    for line in text.splitlines():
+        for word in line.split():
+            word = word.lower()
+            word_counts[word] = word_counts.get(word, 0) + 1
+    return word_counts
+
+word_counts = get_word_counts(pride_prejudice_text)
+print(f&quot;Basic vocabulary size: {len(word_counts)}&quot;)</code></pre>
+<pre><code>import operator
+
+def print_top_10_frequent_words(text):
+    &quot;&quot;&quot;Print the ten most frequent basic (uncleaned) words and their counts.
+
+    Parameters:
+        text (str): Document to analyze with get_word_counts().
+
+    Returns:
+        None: Prints up to ten lines in &#x27;word: count&#x27; format.
+
+    Notes:
+        Sorting is by descending frequency; ties preserve insertion order.
+        Empty text produces no lines.
+    &quot;&quot;&quot;
+    counts = get_word_counts(text)
+    ranked = sorted(counts.items(), key=operator.itemgetter(1), reverse=True)
+    for word, count in ranked[:10]:
+        print(f&quot;{word}: {count}&quot;)
+
+print(&quot;TOP 10: Basic counting&quot;)
+print_top_10_frequent_words(pride_prejudice_text)</code></pre>
+<h2>Part 1: Analyzing &quot;Pride and Prejudice&quot; with Pre-processing</h2>
+<p>In our previous lab, we simply counted word frequencies without any sophisticated pre-processing, resulting in common but uninformative words (like &quot;the&quot;, &quot;and&quot;, &quot;to&quot;) dominating our results.</p>
+<p>You will use SpaCy, a powerful Natural Language Processing library, to perform these operations. SpaCy provides pre-trained models that can handle tokenization, stop word removal, and lemmatization automatically.</p>
+<pre><code># Install spaCy&#x27;s English model in Colab if it is not already present.
+# spaCy itself is usually preinstalled in Colab.
+import sys
+import subprocess
+import importlib.util
+if importlib.util.find_spec(&quot;spacy&quot;) is None:
+    subprocess.check_call([sys.executable, &quot;-m&quot;, &quot;pip&quot;, &quot;install&quot;, &quot;spacy&quot;])</code></pre>
+<pre><code># bring the spacy library into scope
+import spacy</code></pre>
+<pre><code># Load spaCy&#x27;s English model, installing it in Colab when needed.
+import sys
+import subprocess
+try:
+    nlp = spacy.load(&quot;en_core_web_sm&quot;)
+except OSError:
+    subprocess.check_call([sys.executable, &quot;-m&quot;, &quot;spacy&quot;, &quot;download&quot;, &quot;en_core_web_sm&quot;])
+    nlp = spacy.load(&quot;en_core_web_sm&quot;)</code></pre>
+<p>Explanation:</p>
+<p>spacy: This is the spaCy library, a popular and efficient NLP library in Python.</p>
+<p>load(): This function loads a pre-trained NLP model.</p>
+<p>&#x27;en_core_web_sm&#x27;: This is the name of the small English-language model. It&#x27;s a lightweight model that includes:</p>
+<p>*   Tokenization (splitting text into words, punctuation, etc.)</p>
+<p>*  Part-of-speech (POS) tagging</p>
+<p>*  Named entity recognition (NER) etc</p>
+<p>nlp: This variable now holds the loaded model.</p>
+<pre><code>def word_tokenization_normalization(text):
+    &quot;&quot;&quot;Tokenize and normalize text using spaCy&#x27;s English language model.
+
+    Parameters:
+        text (str): Unprocessed document to clean and tokenize.
+
+    Returns:
+        list[str]: Lemmas of retained lowercase tokens, in source order.
+
+    Notes:
+        Removes spaCy stop words, punctuation, number-like tokens, newline
+        tokens, and tokens of two or fewer stripped characters. Lemmatization
+        can combine inflected forms (for example, &#x27;daughters&#x27; and &#x27;daughter&#x27;).
+        Requires the global &#x27;nlp&#x27; model to be loaded first. Empty input returns [].
+    &quot;&quot;&quot;
+    text = text.lower()
+    doc = nlp(text)
+    words_normalized = []
+    for word in doc:
+        if (word.text != &quot;\n&quot;
+                and not word.is_stop
+                and not word.is_punct
+                and not word.like_num
+                and len(word.text.strip()) &gt; 2):
+            words_normalized.append(str(word.lemma_))
+    return words_normalized</code></pre>
+<h2>How the cleaning function works</h2>
+<p>The function first converts the text to lowercase and sends it through spaCy to separate the text into tokens. It ignores common filler words (stop words), punctuation, numbers, newlines, and tokens with fewer than three characters. It then uses each remaining token’s lemma, or dictionary form, and returns those words in a list. This makes the word counts better at highlighting meaningful words instead of frequently repeated grammar words.</p>
+<pre><code># Apply the cleaning function to the same excerpt.
+normalized_words = word_tokenization_normalization(pride_prejudice_text)
+print(f&quot;Number of normalized tokens: {len(normalized_words)}&quot;)
+print(&quot;Sample normalized words:&quot;, normalized_words[:20])</code></pre>
+<h2>Count the cleaned words</h2>
+<pre><code>def word_count(word_list):
+    &quot;&quot;&quot;Build a frequency dictionary from a list of normalized words.
+
+    Parameters:
+        word_list (list[str]): Words returned by the cleaning function.
+
+    Returns:
+        dict[str, int]: Mapping from each word to its frequency.
+
+    Notes:
+        Does not clean words a second time. Repeated tokens are counted,
+        and an empty list produces an empty dictionary.
+    &quot;&quot;&quot;
+    counts = {}
+    for word in word_list:
+        counts[word] = counts.get(word, 0) + 1
+    return counts
+
+normalized_word_counts = word_count(normalized_words)</code></pre>
+<h2>Show the top 15 meaningful words</h2>
+<pre><code>def print_top_15_frequent_words(word_counts):
+    &quot;&quot;&quot;Print the fifteen most frequent words from a frequency dictionary.
+
+    Parameters:
+        word_counts (dict[str, int]): Dictionary mapping tokens to counts.
+
+    Returns:
+        None: Prints up to fifteen words with their counts.
+
+    Notes:
+        Entries are ranked by descending count; tied items retain the
+        dictionary&#x27;s insertion order. An empty dictionary prints nothing.
+    &quot;&quot;&quot;
+    ranked = sorted(word_counts.items(), key=lambda item: item[1], reverse=True)
+    for word, count in ranked[:15]:
+        print(f&quot;{word}: {count}&quot;)
+
+print(&quot;TOP 15: spaCy cleaned and lemmatized&quot;)
+print_top_15_frequent_words(normalized_word_counts)</code></pre>
+<h2>Compare the two word-frequency lists</h2>
+<pre><code>basic_top_10 = sorted(get_word_counts(pride_prejudice_text).items(),
+                      key=lambda item: item[1], reverse=True)[:10]
+cleaned_top_15 = sorted(normalized_word_counts.items(),
+                        key=lambda item: item[1], reverse=True)[:15]
+print(&quot;Basic top 10:&quot;, basic_top_10)
+print(&quot;Cleaned top 15:&quot;, cleaned_top_15)</code></pre>
+<h2>Comparative Analysis (Project 4)</h2>
+<p>The basic top 10 and the cleaned top 15 tell us different things about the *Pride and Prejudice* excerpt. The first method mostly counts words as they appear, so common words such as “the,” “and,” and “to” can take up a lot of the top spots. It also treats words with different punctuation as separate entries. That makes the list useful for seeing which words repeat, but not as useful for understanding what the story is actually about.</p>
+<p>The spaCy version is more helpful for finding the main ideas. It removes stop words, punctuation, numbers, and very short tokens. It also uses lemmatization, which can bring different forms of a word together. Instead of focusing on basic connecting words, the cleaned results make names and content words easier to notice. For this excerpt, words connected to the Bennet family, Mr. Bingley, marriage, and social visits are especially relevant to the story.</p>
+<p>Looking at those terms, I think the opening chapters focus on family relationships, expectations about marriage, and the interest caused by a new wealthy neighbor. Removing common words helps because the actual subjects of the conversations are no longer buried under words that show up in almost every sentence. I would use the cleaned list to understand the themes, while keeping the basic list as a comparison.</p></section></main></body></html>

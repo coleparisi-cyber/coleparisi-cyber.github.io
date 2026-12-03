@@ -1,0 +1,168 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The language of activity-based costing | Cole Parisi</title><link rel="stylesheet" href="styles.css"></head><body><nav><a href="index.html#projects">← Featured projects</a></nav><header><p>CS 110 · Project 5</p><h1>The language of activity-based costing</h1></header><main><section><p>I used Python to count common accounting terms and measure sentence lengths in a handout from my BA 213 class.</p><h2>Results</h2><pre>PROJECT 5 — TEXT PROCESSING
+Text: Chapter 4 Handout — Activity-Based Costing
+Source words (whitespace count): 1696
+spaCy version: 3.8.11
+Normalized content-word tokens: 1083
+Distinct normalized content words: 352
+
+TOP 15 MOST FREQUENT WORDS (stop words and punctuation removed)
+Rank  Word                   Count
+--------------------------------------
+   1  activity                  53
+   2  cost                      38
+   3  product                   38
+   4  abc                       34
+   5  overhead                  31
+   6  costs                     29
+   7  products                  19
+   8  unit                      18
+   9  volume                    16
+  10  activities                15
+  11  system                    15
+  12  level                     14
+  13  direct                    14
+  14  based                     13
+  15  costing                   13
+
+EXTENDED ANALYSIS: SPACY SENTENCE LENGTHS
+Sentences analyzed: 93
+Average words per sentence: 18.27
+Median words per sentence: 14.0
+Shortest sentence: 4 words
+Longest sentence: 66 words
+Sentence length distribution:
+  3–10 words    : 13
+  11–20 words   : 50
+  21–30 words   : 20
+  31+ words     : 10
+Example of a long sentence:
+  a) A collection of direct-material costs for a product b) A cost bucket that accumulates costs related to a particular activity c) A single plantwide predetermined overhead rate d) The total direct labor cost of a depart
+
+SUCCESS: Both analyses completed without errors.
+</pre>
+<h2>Python analysis</h2><pre><code>#!/usr/bin/env python3
+# Project 5: Independent Text Analysis and Extended NLP Exploration
+# Text title: &quot;Chapter 4 Handout — Activity-Based Costing&quot;
+# Author: BA 213 instructional handout, University of Oregon (individual author not listed)
+# Source/origin: User-provided Chapter 4 DOCX handout, converted from its text paragraphs.
+# Approximate source word count: 1696 words.
+# Reason for choosing it: It is an academic text about a subject I am studying.
+#
+# Modifications from the basic Project 4 text-processing approach:
+# * Replaced URL fetching with an embedded local plain-text extract (runs offline).
+# * Used spaCy&#x27;s token properties to filter punctuation and stop words.
+# * Added spaCy sentence segmentation for an extended sentence-length analysis.
+# * No external language model download is needed for this custom analysis.
+
+from collections import Counter
+from statistics import mean, median
+import operator
+import spacy
+
+TEXT_TITLE = &quot;Chapter 4 Handout — Activity-Based Costing&quot;
+SOURCE_TEXT = &quot;&quot;&quot;[Course handout omitted from this public edition.]&quot;&quot;&quot;
+
+
+def word_tokenization_normalization(text):
+    &quot;&quot;&quot;Tokenize text using spaCy and return lowercased content words.
+
+    Remove punctuation, numbers, whitespace, and common stop words; keep
+    alphabetic words of at least three letters for a useful keyword list.
+    &quot;&quot;&quot;
+    doc = nlp(text)
+    return [
+        token.lower_
+        for token in doc
+        if token.is_alpha and not token.is_stop and len(token.text) &gt;= 3
+    ]
+
+
+def word_count(word_list):
+    &quot;&quot;&quot;Return a dictionary of normalized word frequencies.&quot;&quot;&quot;
+    return dict(Counter(word_list))
+
+
+def print_top_15_frequent_words(word_counts):
+    &quot;&quot;&quot;Print the 15 highest-frequency normalized words in descending order.&quot;&quot;&quot;
+    ranked = sorted(word_counts.items(), key=operator.itemgetter(1), reverse=True)
+    print(&quot;\nTOP 15 MOST FREQUENT WORDS (stop words and punctuation removed)&quot;)
+    print(&quot;Rank  Word                   Count&quot;)
+    print(&quot;-&quot; * 38)
+    for rank, (word, count) in enumerate(ranked[:15], 1):
+        print(f&quot;{rank:&gt;4}  {word:&lt;22} {count:&gt;5}&quot;)
+    return ranked[:15]
+
+
+def analyze_sentence_lengths(doc):
+    &quot;&quot;&quot;Use spaCy sentence boundaries to summarize academic writing complexity.
+
+    The sentencizer divides the document into sentences; for each sentence,
+    counts only alphabetic word tokens. Prints descriptive statistics and
+    representative short/long sentence examples.
+    &quot;&quot;&quot;
+    lengths = []
+    examples = []
+    for sentence in doc.sents:
+        count = sum(1 for tok in sentence if tok.is_alpha)
+        if count &gt;= 3:
+            lengths.append(count)
+            examples.append((count, sentence.text.strip().replace(&quot;\n&quot;, &quot; &quot;)))
+    if not lengths:
+        raise ValueError(&quot;No full sentences detected for sentence-length analysis&quot;)
+    bins = {
+        &quot;3–10 words&quot;: sum(3 &lt;= n &lt;= 10 for n in lengths),
+        &quot;11–20 words&quot;: sum(11 &lt;= n &lt;= 20 for n in lengths),
+        &quot;21–30 words&quot;: sum(21 &lt;= n &lt;= 30 for n in lengths),
+        &quot;31+ words&quot;: sum(n &gt;= 31 for n in lengths),
+    }
+    print(&quot;\nEXTENDED ANALYSIS: SPACY SENTENCE LENGTHS&quot;)
+    print(f&quot;Sentences analyzed: {len(lengths)}&quot;)
+    print(f&quot;Average words per sentence: {mean(lengths):.2f}&quot;)
+    print(f&quot;Median words per sentence: {median(lengths):.1f}&quot;)
+    print(f&quot;Shortest sentence: {min(lengths)} words&quot;)
+    print(f&quot;Longest sentence: {max(lengths)} words&quot;)
+    print(&quot;Sentence length distribution:&quot;)
+    for label, count in bins.items():
+        print(f&quot;  {label:&lt;14}: {count}&quot;)
+    print(&quot;Example of a long sentence:&quot;)
+    print(&quot;  &quot; + max(examples, key=lambda pair: pair[0])[1][:220])
+    return lengths
+
+
+# A blank English spaCy pipeline supports tokenization and sentence detection.
+# This custom sentence-length analysis doesn&#x27;t require a trained POS/NER model.
+nlp = spacy.blank(&quot;en&quot;)
+nlp.add_pipe(&quot;sentencizer&quot;)
+
+
+def main():
+    &quot;&quot;&quot;Run the normalized frequency analysis and spaCy extended analysis.&quot;&quot;&quot;
+    print(&quot;PROJECT 5 — TEXT PROCESSING&quot;)
+    print(&quot;Text:&quot;, TEXT_TITLE)
+    print(&quot;Source words (whitespace count):&quot;, len(SOURCE_TEXT.split()))
+    print(&quot;spaCy version:&quot;, spacy.__version__)
+    words = word_tokenization_normalization(SOURCE_TEXT)
+    print(&quot;Normalized content-word tokens:&quot;, len(words))
+    counts = word_count(words)
+    print(&quot;Distinct normalized content words:&quot;, len(counts))
+    print_top_15_frequent_words(counts)
+    # Running this through the spaCy pipeline also identifies sentence boundaries.
+    processed_doc = nlp(SOURCE_TEXT)
+    analyze_sentence_lengths(processed_doc)
+    print(&quot;\nSUCCESS: Both analyses completed without errors.&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+
+
+&quot;&quot;&quot;
+WORD FREQUENCY ANALYSIS (150–200 words)
+I selected an accounting handout because I wanted to see whether simple word counts could reveal the main concepts of a technical class document. The 15 most frequent cleaned words are activity (53), cost (38), product (38), abc (34), overhead (31), costs (29), products (19), unit (18), volume (16), activities (15), system (15), level (14), direct (14), based (13), and costing (13). These results closely match the handout&#x27;s focus on activity-based costing and product-cost allocation. Words such as &quot;overhead,&quot; &quot;activity,&quot; and &quot;product&quot; are central to the explanations and examples. I was slightly surprised by how often &quot;volume&quot; appears, but this makes sense because the document repeatedly compares ABC with traditional volume-based costing. I also expected &quot;machine&quot; and &quot;setups&quot; to rank higher, since setup activity is a major teaching example; their absence from the top 15 shows that frequency does not capture every important concept. The list signals an instructional, business-oriented text, but it cannot show how the author connects ideas. Because the code does not lemmatize, &quot;cost&quot; and &quot;costs&quot; appear separately, which also influences the rankings.
+&quot;&quot;&quot;
+
+&quot;&quot;&quot;
+EXTENDED ANALYSIS — SENTENCE LENGTHS (75–100 words)
+I chose sentence-length analysis to examine how the handout balances short definitions with longer explanations. spaCy identified 93 sentences containing at least three alphabetic words. The average was 18.27 words, and the median was 14, suggesting that a few long passages raise the average. Fifty sentences had 11–20 words, while ten had at least 31 words. These results fit a teaching handout with many compact statements and some detailed explanations. The longest detected sentence contained 66 words, but it combined multiple-choice options, revealing that document formatting can affect automatic sentence boundaries and interpretation.
+&quot;&quot;&quot;
+</code></pre></section></main></body></html>
